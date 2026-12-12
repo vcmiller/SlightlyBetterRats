@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 using System;
+using Infohazard.Core;
 using UnityEngine;
 using System.Collections.Generic;
 using UnityEngine.Serialization;
@@ -31,7 +32,7 @@ namespace SBR {
     [RequireComponent(typeof(MeshFilter))]
     [RequireComponent(typeof(MeshRenderer))]
     [RequireComponent(typeof(MeshCollider))]
-    public class Brush : MonoBehaviour {
+    public class Brush : MonoBehaviour, IPlayModeStartup {
         [FormerlySerializedAs("type")]
         public Type _type;
         [FormerlySerializedAs("size")]
@@ -75,6 +76,9 @@ namespace SBR {
         private float _lastStepHeight;
         private bool _lastBottomStep;
         private bool _lastIsStatic;
+
+        // Start removes the brush when playing, so it has to run again if scene reload is disabled.
+        void IPlayModeStartup.PlayModeStart() => Start();
 
         private void Start() {
             if (Application.isPlaying) {

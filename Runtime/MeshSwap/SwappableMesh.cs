@@ -28,7 +28,7 @@ using UnityEditor;
 
 namespace SBR {
     [ExecuteAlways]
-    public class SwappableMesh : MonoBehaviour {
+    public class SwappableMesh : MonoBehaviour, IPlayModeStartup {
         private Animator _meshAnimator;
         private GameObject _meshInstance;
 
@@ -136,6 +136,9 @@ namespace SBR {
                 UpdateMeshPrefab(_meshPrefab);
             }
         }
+
+        // The mesh is only created when playing, so this has to run again if scene reload is disabled.
+        void IPlayModeStartup.PlayModeAwake() => Awake();
 
 #if UNITY_EDITOR
         [NonSerialized]
