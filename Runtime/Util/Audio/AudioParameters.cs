@@ -86,6 +86,12 @@ namespace SBR {
         private CooldownTimer _playTimer;
         private static Dictionary<string, float> _lastPlayTimes = new Dictionary<string, float>();
 
+        // Time.time starts over in each play session, so times from the last one would block these sounds.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState() {
+            _lastPlayTimes.Clear();
+        }
+
         private bool CanPlay() {
             if (_playCooldown == 0) {
                 return true;
