@@ -51,8 +51,8 @@ namespace SBR.Menu {
             }
         }
 
-        protected override void Awake() {
-            base.Awake();
+        protected override void Start() {
+            base.Start();
             _slider.onValueChanged.AddListener(Slider_ValueChanged);
         }
 

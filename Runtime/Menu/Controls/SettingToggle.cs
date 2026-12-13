@@ -37,8 +37,8 @@ namespace SBR.Menu {
             _toggle.isOn = (bool)Setting.Value;
         }
 
-        protected override void Awake() {
-            base.Awake();
+        protected override void Start() {
+            base.Start();
             _toggle.onValueChanged.AddListener(Dropdown_ValueChanged);
         }
 

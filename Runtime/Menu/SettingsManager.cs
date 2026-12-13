@@ -24,26 +24,29 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Infohazard.Core;
 
 namespace SBR.Menu {
-    public static class SettingsManager {
-        private static readonly Dictionary<string, ISetting> SettingsByName = new();
+    public class SettingsManager : Singleton<SettingsManager> {
+        private readonly Dictionary<string, ISetting> _settingsByName = new();
 
-        public static IEnumerable<ISetting> AllSettings => SettingsByName.Values;
-        public static IEnumerable<ISetting<T>> GetSettings<T>() => SettingsByName.Values.OfType<ISetting<T>>();
-        public static IEnumerable<ISetting> GetSettings(Type t) => SettingsByName.Values.Where(s => s.SettingType == t);
-        public static ISetting<T> GetSetting<T>(string key) => (ISetting<T>)GetSetting(key);
-        public static ISetting GetSetting(string key) =>
-            !string.IsNullOrEmpty(key) && SettingsByName.ContainsKey(key) ? SettingsByName[key] : null;
+        public IEnumerable<ISetting> AllSettings => _settingsByName.Values;
 
-        public static void RegisterSettings(Type t) {
-            foreach (FieldInfo field in t.GetFields(BindingFlags.Public | BindingFlags.Static)) {
-                if (!typeof(ISetting).IsAssignableFrom(field.FieldType)) continue;
+        public IEnumerable<ISetting> GetSettings(Type t) {
+            return _settingsByName.Values.Where(s => s.SettingType == t);
+        }
 
-                ISetting setting = (ISetting)field.GetValue(null);
-                if (SettingsByName.ContainsKey(setting.Key)) continue;
+        public ISetting<T> GetSetting<T>(string key) {
+            return (ISetting<T>) GetSetting(key);
+        }
 
-                SettingsByName[setting.Key] = setting;
+        public ISetting GetSetting(string key) {
+            return string.IsNullOrEmpty(key) ? null : _settingsByName.GetValueOrDefault(key);
+        }
+
+        public override void Initialize() {
+            foreach (ISetting setting in SettingUtility.GetAllSettings()) {
+                if (!_settingsByName.TryAdd(setting.Key, setting)) continue;
                 setting.Load();
             }
         }

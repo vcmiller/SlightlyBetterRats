@@ -44,8 +44,8 @@ namespace SBR.Menu {
             _dropdown.value = Array.IndexOf(_settingValues, Setting.Value);
         }
 
-        protected override void Awake() {
-            base.Awake();
+        protected override void Start() {
+            base.Start();
             _dropdown.onValueChanged.AddListener(Dropdown_ValueChanged);
         }
 

@@ -30,31 +30,31 @@ namespace SBR.Menu {
 
         private void Awake() {
             foreach (Info item in _settings) {
-                ISetting<float> setting = SettingsManager.GetSetting<float>(item.Setting);
+                ISetting<float> setting = SettingsManager.Instance.GetSetting<float>(item.Setting);
                 if (setting == null) continue;
-                item.Listener = v => UpdateSettings(item, setting, v);
+                item.Listener = v => UpdateSettings(item, v);
                 setting.ValueChanged += item.Listener;
-                UpdateSettings(item, setting, setting.Value);
+                UpdateSettings(item, setting.Value);
             }
         }
 
         private void Start() {
             foreach (Info item in _settings) {
-                ISetting<float> setting = SettingsManager.GetSetting<float>(item.Setting);
+                ISetting<float> setting = SettingsManager.Instance.GetSetting<float>(item.Setting);
                 if (setting == null) continue;
-                UpdateSettings(item, setting, setting.Value);
+                UpdateSettings(item, setting.Value);
             }
         }
 
         private void OnDestroy() {
             foreach (Info item in _settings) {
-                ISetting<float> setting = SettingsManager.GetSetting<float>(item.Setting);
+                ISetting<float> setting = SettingsManager.Instance.GetSetting<float>(item.Setting);
                 if (setting == null) continue;
                 setting.ValueChanged -= item.Listener;
             }
         }
 
-        private static void UpdateSettings(Info item, ISetting setting, float val) {
+        private static void UpdateSettings(Info item, float val) {
             float log = Mathf.Log10(Mathf.Clamp(val, 0.001f, 1.0f)) * 20;
 
             item.Mixer.SetFloat(item.ParamName, log);
