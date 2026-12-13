@@ -1,17 +1,17 @@
 ﻿// The MIT License (MIT)
-// 
+//
 // Copyright (c) 2026-present Val Miller
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
 // in the Software without restriction, including without limitation the rights
 // to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 // copies of the Software, and to permit persons to whom the Software is
 // furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all
 // copies or substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 // IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 // FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
@@ -20,13 +20,15 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Infohazard.Core;
+
 namespace SBR {
     /// <summary>
     /// Used to create an action that can only happen a set number of times before it must recharge,
     /// such as bullets in a magazine that must be reloaded.
     /// </summary>
     public class Magazine {
-        public ExpirationTimer ReloadTimer { get; private set; }
+        public ref PassiveTimer ReloadTimer => ref _reloadTimer;
 
         /// <summary>
         /// How many uses remain before a reload is necessary.
@@ -41,12 +43,14 @@ namespace SBR {
         /// <summary>
         /// Whether it can currently be used.
         /// </summary>
-        public bool CanFire => RemainingShots > 0 && ReloadTimer.Expired;
+        public bool CanFire => RemainingShots > 0 && ReloadTimer.IsIntervalEnded;
 
         /// <summary>
         /// Whether is currently reloading.
         /// </summary>
-        public bool Reloading => !ReloadTimer.Expired;
+        public bool Reloading => !ReloadTimer.IsIntervalEnded;
+
+        private PassiveTimer _reloadTimer;
 
         /// <summary>
         /// Construct a new Magazine with given size and reload time.
@@ -54,7 +58,7 @@ namespace SBR {
         /// <param name="size">Number of uses before reload.</param>
         /// <param name="reloadTime">Time it takes to reload.</param>
         public Magazine(int size, float reloadTime) {
-            ReloadTimer = new ExpirationTimer(reloadTime);
+            ReloadTimer = new PassiveTimer(initialInterval: 0, interval: reloadTime);
             RemainingShots = size;
             ClipSize = size;
         }
@@ -65,7 +69,7 @@ namespace SBR {
         public void Reload() {
             if (RemainingShots < ClipSize) {
                 RemainingShots = ClipSize;
-                ReloadTimer.Set();
+                ReloadTimer.StartInterval();
             }
         }
 

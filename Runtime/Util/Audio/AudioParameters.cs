@@ -83,7 +83,7 @@ namespace SBR {
         [ConditionalDraw(nameof(_playCooldown), 0.0f, false)]
         public string _cooldownId;
 
-        private CooldownTimer _playTimer;
+        private PassiveTimer _playTimer;
         private static Dictionary<string, float> _lastPlayTimes = new Dictionary<string, float>();
 
         // Time.time starts over in each play session, so times from the last one would block these sounds.
@@ -96,10 +96,11 @@ namespace SBR {
             if (_playCooldown == 0) {
                 return true;
             } else if (string.IsNullOrEmpty(_cooldownId)) {
-                if (_playTimer == null) {
-                    _playTimer = new CooldownTimer(_playCooldown, 0);
+                if (!_playTimer.IsInitialized) {
+                    _playTimer = new PassiveTimer(0, _playCooldown);
                 }
-                return _playTimer.Use();
+
+                return _playTimer.TryConsume();
             } else {
                 if (!_lastPlayTimes.ContainsKey(_cooldownId) || Time.time - _lastPlayTimes[_cooldownId] > _playCooldown) {
                     _lastPlayTimes[_cooldownId] = Time.time;

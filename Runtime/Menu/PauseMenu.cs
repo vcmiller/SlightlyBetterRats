@@ -20,6 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Infohazard.Core;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
@@ -29,18 +30,22 @@ namespace SBR.Menu {
     public class PauseMenu : MonoBehaviour {
         [FormerlySerializedAs("target")]
         public ShowHideUI _target;
+
         [FormerlySerializedAs("ungrabMouse")]
         public bool _ungrabMouse = true;
+
         [FormerlySerializedAs("pauseCooldown")]
         public float _pauseCooldown = 0.1f;
 
         [FormerlySerializedAs("pauseAction")]
         public InputActionReference _pauseAction;
+
         [FormerlySerializedAs("resumeAction")]
         public InputActionReference _resumeAction;
 
         [FormerlySerializedAs("onOpen")]
         public UnityEvent _onOpen;
+
         [FormerlySerializedAs("onClose")]
         public UnityEvent _onClose;
 
@@ -48,7 +53,7 @@ namespace SBR.Menu {
 
         private CursorLockMode _cursorLockState;
         private bool _cursorVisible;
-        private CooldownTimer _pauseTimer;
+        private PassiveTimer _pauseTimer;
 
         private void Reset() {
             _target = GetComponentInChildren<ShowHideUI>();
@@ -56,9 +61,9 @@ namespace SBR.Menu {
 
         private void Awake() {
             if (_pauseCooldown > 0) {
-                _pauseTimer = new CooldownTimer(_pauseCooldown) {Unscaled = true};
-                _pauseTimer.Clear();
+                _pauseTimer = new PassiveTimer(0, _pauseCooldown, PassiveTimer.TimeMode.Unscaled);
             }
+
             if (_target) _target.Show = false;
             if (_pauseAction) _pauseAction.action.Enable();
             if (_resumeAction) _resumeAction.action.Enable();
@@ -70,15 +75,13 @@ namespace SBR.Menu {
                 _pauseAction.action.WasPerformedThisFrame() &&
                 !Infohazard.Core.Pause.Paused &&
                 !IsOpen &&
-                _pauseTimer.CanUse) {
-
+                _pauseTimer.IsIntervalEnded) {
                 Pause();
             } else if (_resumeAction != null &&
-                _resumeAction.action.WasPerformedThisFrame() &&
-                Infohazard.Core.Pause.Paused &&
-                IsOpen &&
-                _pauseTimer.CanUse) {
-
+                       _resumeAction.action.WasPerformedThisFrame() &&
+                       Infohazard.Core.Pause.Paused &&
+                       IsOpen &&
+                       _pauseTimer.IsIntervalEnded) {
                 Unpause();
             }
         }
@@ -88,7 +91,7 @@ namespace SBR.Menu {
             IsOpen = true;
             if (Infohazard.Core.Pause.Paused) return;
             Infohazard.Core.Pause.Paused = true;
-            _pauseTimer.Reset();
+            _pauseTimer.StartInterval();
             Paused();
         }
 
@@ -97,7 +100,7 @@ namespace SBR.Menu {
             IsOpen = false;
             if (!Infohazard.Core.Pause.Paused) return;
             Infohazard.Core.Pause.Paused = false;
-            _pauseTimer.Reset();
+            _pauseTimer.StartInterval();
             Unpaused();
         }
 

@@ -59,6 +59,9 @@ namespace SBR {
         private Vector3 _snapStartPosition, _snapEndPosition;
         private Quaternion _snapStartRotation, _snapEndRotation;
 
+        private PassiveTimer _jumpChargeTimer;
+        private PassiveTimer _snapPositionTimer;
+
         [SerializeField]
         [FormerlySerializedAs("rotateMode")]
         [Header("Rotation")]
@@ -581,7 +584,7 @@ namespace SBR {
         /// <summary>
         /// Timer until jump is fully charged.
         /// </summary>
-        public ExpirationTimer JumpChargeTimer { get; private set; }
+        public ref PassiveTimer JumpChargeTimer => ref _jumpChargeTimer;
 
         /// <summary>
         /// Rotation rates of the character as local euler angles.
@@ -611,7 +614,7 @@ namespace SBR {
         /// <summary>
         /// Timer for snapping the character's position to a target point.
         /// </summary>
-        public ExpirationTimer SnapPositionTimer { get; private set; }
+        public ref PassiveTimer SnapPositionTimer => ref _snapPositionTimer;
 
         /// <summary>
         /// Buffer of ground hits for hit testing.
@@ -687,7 +690,7 @@ namespace SBR {
             GroundHitBuffer = new RaycastHit[_groundHitBufferSize];
 
             if (_jumpMode == CharacterJumpMode.Charge) {
-                JumpChargeTimer = new ExpirationTimer(_jumpChargeTime);
+                JumpChargeTimer = new PassiveTimer(_jumpChargeTime);
             }
 
             _movementDelay.Initialize();
@@ -833,14 +836,11 @@ namespace SBR {
             _snapEndPosition = position;
             _snapEndRotation = rotation;
 
-            if (SnapPositionTimer == null) SnapPositionTimer = new ExpirationTimer(time);
-            else SnapPositionTimer.Expiration = time;
-
-            SnapPositionTimer.Set();
+            SnapPositionTimer = new PassiveTimer(time);
         }
 
         public void CancelSnapPosition() {
-            SnapPositionTimer?.Clear();
+            SnapPositionTimer.EndInterval();
         }
 
         protected override void DoOutput(CharacterChannels channels) {
@@ -856,11 +856,10 @@ namespace SBR {
                         DoJump(1);
                     } else if (_jumpMode == CharacterJumpMode.Charge && !JumpCharging) {
                         JumpCharging = true;
-                        JumpChargeTimer ??= new ExpirationTimer(_jumpChargeTime);
-                        JumpChargeTimer.Set();
+                        JumpChargeTimer = new PassiveTimer(_jumpChargeTime);
                     }
                 } else if (JumpCharging) {
-                    float charge = 1.0f - JumpChargeTimer.RemainingRatio;
+                    float charge = 1.0f - JumpChargeTimer.RatioUntilIntervalEnd;
                     DoJump(charge);
                 }
             }
@@ -1045,10 +1044,10 @@ namespace SBR {
         private void FixedUpdate() {
             float dt = Time.fixedDeltaTime;
 
-            if (SnapPositionTimer?.Expired == false) {
+            if (!SnapPositionTimer.IsIntervalEnded) {
                 Rigidbody.SetLinearVelocity(Vector3.zero);
 
-                float t = _snapPositionCurve.Evaluate(1 - SnapPositionTimer.RemainingRatio);
+                float t = _snapPositionCurve.Evaluate(SnapPositionTimer.RatioSinceIntervalStart);
                 Rigidbody.position = Vector3.Lerp(_snapStartPosition, _snapEndPosition, t);
                 Rigidbody.rotation = Quaternion.Slerp(_snapStartRotation, _snapEndRotation, t);
                 return;
