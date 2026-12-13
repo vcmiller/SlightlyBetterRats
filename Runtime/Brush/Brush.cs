@@ -20,14 +20,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using System;
 using Infohazard.Core;
 using UnityEngine;
 using System.Collections.Generic;
 using UnityEngine.Serialization;
 
 namespace SBR {
-
     [ExecuteInEditMode]
     [RequireComponent(typeof(MeshFilter))]
     [RequireComponent(typeof(MeshRenderer))]
@@ -35,38 +33,38 @@ namespace SBR {
     public class Brush : MonoBehaviour, IPlayModeStartup {
         [FormerlySerializedAs("type")]
         public Type _type;
+
         [FormerlySerializedAs("size")]
-        public Vector3 _size = new Vector3(1, 1, 1);
+        public Vector3 _size = new(1, 1, 1);
+
         [FormerlySerializedAs("textureWorldScale")]
-        public Vector3 _textureWorldScale = new Vector3(1, 1, 1);
+        public Vector3 _textureWorldScale = new(1, 1, 1);
+
         [FormerlySerializedAs("textureLocalScale")]
-        public Vector2 _textureLocalScale = new Vector2(1, 1);
+        public Vector2 _textureLocalScale = new(1, 1);
+
         [FormerlySerializedAs("complexity")]
         public int _complexity = 16;
+
         [FormerlySerializedAs("smooth")]
         public bool _smooth = false;
+
         [FormerlySerializedAs("stepSeparation")]
         public float _stepSeparation = 0.2f;
+
         [FormerlySerializedAs("stepHeight")]
         public float _stepHeight = 0.1f;
+
         [FormerlySerializedAs("addBottomStep")]
         public bool _addBottomStep = true;
-        [FormerlySerializedAs("mesh")]
-        public FreeformMesh _mesh;
+
 
         public MeshFilter Filter => GetComponent<MeshFilter>();
         public MeshRenderer Render => GetComponent<MeshRenderer>();
         public MeshCollider Col => GetComponent<MeshCollider>();
 
-        [FormerlySerializedAs("undone")]
-        [HideInInspector]
-        public bool _undone = false;
-
-        [HideInInspector]
-        [NonSerialized]
-        public bool Dirty;
-
-        private Type _lastType = Type.Freeform;
+        private bool _dirty;
+        private Type _lastType = Type.Box;
         private Vector3 _lastSize;
         private Vector3 _lastWorldScale;
         private Vector2 _lastLocalScale;
@@ -76,6 +74,7 @@ namespace SBR {
         private float _lastStepHeight;
         private bool _lastBottomStep;
         private bool _lastIsStatic;
+        private FreeformMesh _mesh;
 
         // Start removes the brush when playing, so it has to run again if scene reload is disabled.
         void IPlayModeStartup.PlayModeStart() => Start();
@@ -84,17 +83,18 @@ namespace SBR {
             if (Application.isPlaying) {
                 Destroy(this);
             } else {
-                Filter.sharedMesh = new Mesh();
-                Filter.sharedMesh.name = "Brush Mesh";
+                Filter.sharedMesh = new Mesh {
+                    name = "Brush Mesh",
+                };
+
                 Col.sharedMesh = Filter.sharedMesh;
-                Dirty = true;
+                _dirty = true;
             }
         }
 
         public void Update() {
-
-            if (!Dirty && !_undone &&
-                (_lastType == _type &&
+            if (!_dirty &&
+                _lastType == _type &&
                 _lastSize == _size &&
                 _lastWorldScale == _textureWorldScale &&
                 _lastLocalScale == _textureLocalScale &&
@@ -103,21 +103,22 @@ namespace SBR {
                 _lastStepSep == _stepSeparation &&
                 _lastStepHeight == _stepHeight &&
                 _lastBottomStep == _addBottomStep &&
-                _lastIsStatic == gameObject.isStatic)) {
+                _lastIsStatic == gameObject.isStatic) {
                 return;
             }
 
             Mesh m = Filter.sharedMesh;
 
             if (m == null) {
-                m = new Mesh();
-                m.name = "Brush Mesh";
+                m = new Mesh {
+                    name = "Brush Mesh",
+                };
             }
 
-            List<Vector3> vertices = new List<Vector3>();
-            List<Vector2> uvs = new List<Vector2>();
-            List<Vector3> normals = new List<Vector3>();
-            List<List<int>> indices = new List<List<int>>();
+            List<Vector3> vertices = new();
+            List<Vector2> uvs = new();
+            List<Vector3> normals = new();
+            List<List<int>> indices = new();
 
             if (_type == Type.Box) {
                 UpdateBox(vertices, uvs, indices);
@@ -125,8 +126,8 @@ namespace SBR {
             } else if (_type == Type.Slant) {
                 UpdateSlant(vertices, uvs, indices);
                 Col.convex = true;
-            } else if (_type == Type.Cyllinder) {
-                UpdateCyllinder(vertices, uvs, normals, indices);
+            } else if (_type == Type.Cylinder) {
+                UpdateCylinder(vertices, uvs, normals, indices);
                 Col.convex = true;
             } else if (_type == Type.BlockStair) {
                 UpdateBlockStair(vertices, uvs, indices);
@@ -135,13 +136,7 @@ namespace SBR {
             } else if (_type == Type.SeparateStair) {
                 UpdateSeparateStair(vertices, uvs, indices);
             } else {
-                if (_lastType != Type.Freeform || _mesh == null) {
-                    _mesh = new FreeformMesh();
-
-                    UpdateBox(vertices, uvs, indices);
-                }
-
-                UpdateFreeform(vertices, uvs, indices);
+                return;
             }
 
             m.subMeshCount = 0;
@@ -152,7 +147,7 @@ namespace SBR {
             m.uv = uvs.ToArray();
             m.subMeshCount = indices.Count;
 
-            if (_type == Type.Cyllinder && _smooth) {
+            if (_type == Type.Cylinder && _smooth) {
                 m.normals = normals.ToArray();
             }
 
@@ -162,7 +157,7 @@ namespace SBR {
 
             m.RecalculateBounds();
 
-            if (_type != Type.Cyllinder || !_smooth) {
+            if (_type != Type.Cylinder || !_smooth) {
                 m.RecalculateNormals();
             }
 
@@ -185,12 +180,7 @@ namespace SBR {
                 Render.sharedMaterials = newMats;
             }
 
-            if (_undone) {
-                _mesh.ForceGraphUpdate();
-            }
-
-            _undone = false;
-            Dirty = false;
+            _dirty = false;
             _lastType = _type;
             _lastSize = _size;
             _lastWorldScale = _textureWorldScale;
@@ -201,16 +191,6 @@ namespace SBR {
             _lastStepHeight = _stepHeight;
             _lastBottomStep = _addBottomStep;
             _lastIsStatic = gameObject.isStatic;
-        }
-
-        private void UpdateFreeform(List<Vector3> vertices, List<Vector2> uvs, List<List<int>> indices) {
-            if (_mesh == null) {
-                _mesh = new FreeformMesh();
-            }
-
-            indices.Add(new List<int>());
-
-            _mesh.GetMeshData(vertices, uvs, indices[0], _textureWorldScale, _textureLocalScale);
         }
 
         private void UpdateBlockStair(List<Vector3> vertices, List<Vector2> uvs, List<List<int>> indices) {
@@ -272,7 +252,6 @@ namespace SBR {
         }
 
         private void UpdateSlantStair(List<Vector3> vertices, List<Vector2> uvs, List<List<int>> indices) {
-
             if (_mesh == null) {
                 _mesh = new FreeformMesh();
             } else {
@@ -297,9 +276,12 @@ namespace SBR {
                 int v6 = _mesh.AddVertex(new Vector3(_size.x, height - shAct, (i + 1) * stepLength));
 
                 int v7 = _mesh.AddVertex(new Vector3(0, i > numSteps - 2 ? 0 : height - 2 * shAct, i * stepLength));
-                int v8 = _mesh.AddVertex(new Vector3(_size.x, i > numSteps - 2 ? 0 : height - 2 * shAct, i * stepLength));
-                int v9 = _mesh.AddVertex(new Vector3(_size.x, i > numSteps - 3 ? 0 : height - 3 * shAct, (i + 1) * stepLength));
-                int v10 = _mesh.AddVertex(new Vector3(0, i > numSteps - 3 ? 0 : height - 3 * shAct, (i + 1) * stepLength));
+                int v8 = _mesh.AddVertex(
+                    new Vector3(_size.x, i > numSteps - 2 ? 0 : height - 2 * shAct, i * stepLength));
+                int v9 = _mesh.AddVertex(new Vector3(_size.x, i > numSteps - 3 ? 0 : height - 3 * shAct,
+                                                     (i + 1) * stepLength));
+                int v10 = _mesh.AddVertex(new Vector3(0, i > numSteps - 3 ? 0 : height - 3 * shAct,
+                                                      (i + 1) * stepLength));
 
                 _mesh.AddFace(v4, v3, v2, v1); // Step
                 _mesh.AddFace(v3, v4, v5, v6); // Back
@@ -335,7 +317,6 @@ namespace SBR {
         }
 
         private void UpdateSeparateStair(List<Vector3> vertices, List<Vector2> uvs, List<List<int>> indices) {
-
             if (_mesh == null) {
                 _mesh = new FreeformMesh();
             } else {
@@ -380,7 +361,6 @@ namespace SBR {
         }
 
         private void UpdateBox(List<Vector3> vertices, List<Vector2> uvs, List<List<int>> indices) {
-
             if (_mesh == null) {
                 _mesh = new FreeformMesh();
             } else {
@@ -409,7 +389,6 @@ namespace SBR {
         }
 
         private void UpdateSlant(List<Vector3> vertices, List<Vector2> uvs, List<List<int>> indices) {
-
             if (_mesh == null) {
                 _mesh = new FreeformMesh();
             } else {
@@ -434,7 +413,8 @@ namespace SBR {
             _mesh.GetMeshData(vertices, uvs, indices[0], _textureWorldScale, _textureLocalScale);
         }
 
-        private void UpdateCyllinder(List<Vector3> vertices, List<Vector2> uvs, List<Vector3> normals, List<List<int>> indices) {
+        private void UpdateCylinder(List<Vector3> vertices, List<Vector2> uvs, List<Vector3> normals,
+                                     List<List<int>> indices) {
             Vector3 ext = _size / 2;
 
             Vector3 offset = ext;
@@ -492,7 +472,8 @@ namespace SBR {
             }
         }
 
-        private void Tri(Vector3 v1, Vector3 v2, Vector3 v3, Vector2 t1, Vector2 t2, Vector2 t3, float xscale, float yscale, List<Vector3> vertices, List<Vector2> uvs, List<int> indices) {
+        private void Tri(Vector3 v1, Vector3 v2, Vector3 v3, Vector2 t1, Vector2 t2, Vector2 t3, float xscale,
+                         float yscale, List<Vector3> vertices, List<Vector2> uvs, List<int> indices) {
             xscale /= _textureLocalScale.x;
             yscale /= _textureLocalScale.y;
 
@@ -510,8 +491,8 @@ namespace SBR {
         }
 
         private void CylQuad(
-            Vector3 v1, Vector3 v2, Vector3 v3, Vector3 v4, float t1X, float t2X, float xscale, float yscale, List<Vector3> vertices, List<Vector2> uvs, List<int> indices) {
-
+            Vector3 v1, Vector3 v2, Vector3 v3, Vector3 v4, float t1X, float t2X, float xscale, float yscale,
+            List<Vector3> vertices, List<Vector2> uvs, List<int> indices) {
             xscale /= _textureLocalScale.x;
             yscale /= _textureLocalScale.y;
 
@@ -534,32 +515,13 @@ namespace SBR {
             indices.Add(vertices.Count - 4);
         }
 
-        private void Quad(Vector3 v1, Vector3 v2, Vector3 v3, Vector3 v4, float xscale, float yscale, List<Vector3> vertices, List<Vector2> uvs, List<int> indices) {
-            xscale /= _textureLocalScale.x;
-            yscale /= _textureLocalScale.y;
-
-            vertices.Add(v1);
-            uvs.Add(new Vector2(0, yscale));
-            indices.Add(vertices.Count - 1);
-
-            vertices.Add(v2);
-            uvs.Add(new Vector2(xscale, yscale));
-            indices.Add(vertices.Count - 1);
-
-            vertices.Add(v3);
-            uvs.Add(new Vector2(xscale, 0));
-            indices.Add(vertices.Count - 1);
-            indices.Add(vertices.Count - 1);
-
-            vertices.Add(v4);
-            uvs.Add(new Vector2(0, 0));
-            indices.Add(vertices.Count - 1);
-            indices.Add(vertices.Count - 4);
-
-        }
-
         public enum Type {
-            Box, Slant, Cyllinder, BlockStair, SlantStair, SeparateStair, Freeform
+            Box,
+            Slant,
+            Cylinder,
+            BlockStair,
+            SlantStair,
+            SeparateStair,
         }
     }
 }
