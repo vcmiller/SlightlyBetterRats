@@ -23,13 +23,14 @@ namespace SBR.Tests.Editor {
 
         [Test]
         public void EveryEditModeComponent_ImplementsPlayModeStartupOrIsReviewed() {
-            List<string> missing = typeof(SwappableMesh).Assembly.GetTypes()
-                .Where(t => typeof(MonoBehaviour).IsAssignableFrom(t) && !t.IsAbstract)
-                .Where(t => Attribute.IsDefined(t, typeof(ExecuteAlways), true) ||
-                            Attribute.IsDefined(t, typeof(ExecuteInEditMode), true))
-                .Where(t => !typeof(IPlayModeStartup).IsAssignableFrom(t) && !NeedNothing.Contains(t.Name))
-                .Select(t => t.FullName)
-                .ToList();
+            List<string> missing =
+                typeof(Brush).Assembly.GetTypes()
+                             .Where(t => typeof(MonoBehaviour).IsAssignableFrom(t) && !t.IsAbstract)
+                             .Where(t => Attribute.IsDefined(t, typeof(ExecuteAlways), true) ||
+                                         Attribute.IsDefined(t, typeof(ExecuteInEditMode), true))
+                             .Where(t => !typeof(IPlayModeStartup).IsAssignableFrom(t) && !NeedNothing.Contains(t.Name))
+                             .Select(t => t.FullName)
+                             .ToList();
 
             Assert.IsEmpty(missing,
                            "These run in edit mode, so they must implement IPlayModeStartup (or be added to " +
@@ -38,10 +39,10 @@ namespace SBR.Tests.Editor {
 
         [Test]
         public void ReviewedList_OnlyHasEditModeComponentsThatDoNotImplementTheInterface() {
-            Dictionary<string, Type> types = typeof(SwappableMesh).Assembly.GetTypes()
-                .Where(t => typeof(MonoBehaviour).IsAssignableFrom(t))
-                .GroupBy(t => t.Name)
-                .ToDictionary(g => g.Key, g => g.First());
+            Dictionary<string, Type> types = typeof(Brush).Assembly.GetTypes()
+                                                              .Where(t => typeof(MonoBehaviour).IsAssignableFrom(t))
+                                                              .GroupBy(t => t.Name)
+                                                              .ToDictionary(g => g.Key, g => g.First());
 
             foreach (string name in NeedNothing) {
                 Assert.IsTrue(types.TryGetValue(name, out Type type), $"{name} no longer exists, remove it from NeedNothing.");
@@ -52,7 +53,6 @@ namespace SBR.Tests.Editor {
 
         [Test]
         public void KnownComponents_ImplementPlayModeStartup() {
-            Assert.IsTrue(typeof(IPlayModeStartup).IsAssignableFrom(typeof(SwappableMesh)));
             Assert.IsTrue(typeof(IPlayModeStartup).IsAssignableFrom(typeof(Brush)));
         }
     }

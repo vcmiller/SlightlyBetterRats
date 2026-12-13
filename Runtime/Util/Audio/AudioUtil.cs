@@ -26,9 +26,9 @@ using Infohazard.Core;
 
 namespace SBR {
     /// <summary>
-    /// Contains several utility functions.
+    /// Audio utility functions.
     /// </summary>
-    public static class Util {
+    public static class AudioUtil {
         /// <summary>
         /// A more versatile version of AudioSource.PlayClipAtPoint.
         /// </summary>

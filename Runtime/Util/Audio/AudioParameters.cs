@@ -125,7 +125,7 @@ namespace SBR {
 
             if (CanPlay()) {
                 AudioClip clip = _clips[Random.Range(0, _clips.Length)];
-                return Util.PlayClipAtPoint(clip, point, _volume, _spaital, _pitch, _loop, _outputGroup, attach);
+                return AudioUtil.PlayClipAtPoint(clip, point, _volume, _spaital, _pitch, _loop, _outputGroup, attach);
             } else {
                 return null;
             }
