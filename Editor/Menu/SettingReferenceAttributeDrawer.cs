@@ -37,13 +37,13 @@ namespace SBR.Editor {
         private static string[] GetCachedSettings(Type[] types) {
             if (types == null) {
                 if (allSettings == null) {
-                    allSettings = SettingUtility.GetAllSettings().Select(s => s.Key).Prepend("None").ToArray();
+                    allSettings = SettingsManager.GetAllSettings().Select(s => s.Key).Prepend("None").ToArray();
                 }
                 return allSettings;
             } else {
                 if (!settingsByType.ContainsKey(types)) {
                     settingsByType[types] = types
-                        .SelectMany(t => SettingUtility.GetAllSettings().Where(s => s.SettingType == t))
+                        .SelectMany(t => SettingsManager.GetAllSettings().Where(s => s.SettingType == t))
                         .Select(s => s.Key)
                         .Prepend("None")
                         .ToArray();

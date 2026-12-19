@@ -30,7 +30,7 @@ namespace SBR.Menu {
 
         private void Awake() {
             foreach (Info item in _settings) {
-                ISetting<float> setting = SettingsManager.Instance.GetSetting<float>(item.Setting);
+                ISetting<float> setting = SettingsManager.GetSetting<float>(item.Setting);
                 if (setting == null) continue;
                 item.Listener = v => UpdateSettings(item, v);
                 setting.ValueChanged += item.Listener;
@@ -40,7 +40,7 @@ namespace SBR.Menu {
 
         private void Start() {
             foreach (Info item in _settings) {
-                ISetting<float> setting = SettingsManager.Instance.GetSetting<float>(item.Setting);
+                ISetting<float> setting = SettingsManager.GetSetting<float>(item.Setting);
                 if (setting == null) continue;
                 UpdateSettings(item, setting.Value);
             }
@@ -48,7 +48,7 @@ namespace SBR.Menu {
 
         private void OnDestroy() {
             foreach (Info item in _settings) {
-                ISetting<float> setting = SettingsManager.Instance.GetSetting<float>(item.Setting);
+                ISetting<float> setting = SettingsManager.GetSetting<float>(item.Setting);
                 if (setting == null) continue;
                 setting.ValueChanged -= item.Listener;
             }

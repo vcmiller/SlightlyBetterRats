@@ -34,7 +34,7 @@ namespace SBR.Menu {
         private string _settingKey;
 
         public string SettingKey => _settingKey;
-        public ISetting Setting => SettingsManager.Instance.GetSetting(_settingKey);
+        public ISetting Setting => SettingsManager.GetSetting(_settingKey);
         private Selectable _selectable;
 
         public virtual bool Interactable {

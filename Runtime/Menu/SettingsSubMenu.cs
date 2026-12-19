@@ -40,19 +40,19 @@ namespace SBR.Menu {
 
         public void Defaults() {
             foreach (ISetting setting in _settings) {
-                SettingsManager.Instance.GetSetting(setting.Key).SetDefault();
+                SettingsManager.GetSetting(setting.Key).SetDefault();
             }
         }
 
         public void Revert() {
             foreach (ISetting setting in _settings) {
-                SettingsManager.Instance.GetSetting(setting.Key).Load();
+                SettingsManager.GetSetting(setting.Key).Load();
             }
         }
 
         public void Save() {
             foreach (ISetting setting in _settings) {
-                SettingsManager.Instance.GetSetting(setting.Key).Save();
+                SettingsManager.GetSetting(setting.Key).Save();
             }
         }
     }

@@ -25,30 +25,61 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Infohazard.Core;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
 
 namespace SBR.Menu {
-    public class SettingsManager : Singleton<SettingsManager> {
-        private readonly Dictionary<string, ISetting> _settingsByName = new();
+    [AutoStaticsCleanup]
+    public static partial class SettingsManager {
+        private static List<ISetting> _allSettings = null;
+        private static Dictionary<string, ISetting> _settingsByName = new();
 
-        public IEnumerable<ISetting> AllSettings => _settingsByName.Values;
+        public static IEnumerable<ISetting> AllSettings {
+            get {
+                Initialize();
+                return _settingsByName.Values;
+            }
+        }
 
-        public IEnumerable<ISetting> GetSettings(Type t) {
+        public static IEnumerable<ISetting> GetSettings(Type t) {
+            Initialize();
             return _settingsByName.Values.Where(s => s.SettingType == t);
         }
 
-        public ISetting<T> GetSetting<T>(string key) {
+        public static ISetting<T> GetSetting<T>(string key) {
+            Initialize();
             return (ISetting<T>) GetSetting(key);
         }
 
-        public ISetting GetSetting(string key) {
+        public static ISetting GetSetting(string key) {
+            Initialize();
             return string.IsNullOrEmpty(key) ? null : _settingsByName.GetValueOrDefault(key);
         }
 
-        public override void Initialize() {
-            foreach (ISetting setting in SettingUtility.GetAllSettings()) {
+        private static void Initialize() {
+            foreach (ISetting setting in GetAllSettings()) {
                 if (!_settingsByName.TryAdd(setting.Key, setting)) continue;
                 setting.Load();
             }
+        }
+
+        public static IReadOnlyList<ISetting> GetAllSettings() {
+            if (_allSettings != null) return _allSettings;
+
+            _allSettings = new List<ISetting>();
+            foreach (Type type in TypeUtility.AllTypes) {
+                if (type.GetCustomAttribute<SettingsSourceAttribute>() == null) continue;
+
+                foreach (PropertyInfo property in type.GetProperties(BindingFlags.Public | BindingFlags.Static)) {
+                    if (!property.CanRead || !typeof(ISetting).IsAssignableFrom(property.PropertyType)) {
+                        continue;
+                    }
+
+                    _allSettings.Add((ISetting)property.GetValue(null));
+                }
+            }
+
+            return _allSettings;
         }
     }
 }
